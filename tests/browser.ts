@@ -206,6 +206,18 @@ try {
       const legacyPage = await context.newPage();
       await legacyPage.addInitScript(() => {
         Reflect.deleteProperty(HTMLDialogElement.prototype, "closedBy");
+        Reflect.deleteProperty(
+          HTMLButtonElement.prototype,
+          "commandForElement",
+        );
+        // Suppress the browser's built-in action even when the IDL property is gone.
+        document.addEventListener("click", (event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest("[commandfor]")
+          )
+            event.preventDefault();
+        });
       });
       await legacyPage.route("**/", async (route) => {
         const response = await route.fetch();
@@ -222,6 +234,13 @@ try {
       assert(await legacyPage.locator("#help-dialog").isVisible());
       await legacyPage.touchscreen.tap(1, 1);
       assert(await legacyPage.locator("#help-dialog").isHidden());
+      await legacyPage.locator("#menu-trigger").tap();
+      await legacyPage.locator("#about-trigger").tap();
+      assert(await legacyPage.locator("#about-dialog").isVisible());
+      await legacyPage.keyboard.press("Escape");
+      await legacyPage.waitForFunction(
+        () => document.activeElement?.id === "menu-trigger",
+      );
       await legacyPage.close();
 
       await page.goto(origin);

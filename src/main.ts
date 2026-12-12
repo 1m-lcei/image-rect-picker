@@ -52,6 +52,17 @@ initTheme(element<HTMLButtonElement>("theme-toggle"), settings.theme);
 const menuTrigger = element<HTMLButtonElement>("menu-trigger");
 element("about-dialog").addEventListener("close", () => menuTrigger.focus());
 
+if (!("commandForElement" in HTMLButtonElement.prototype)) {
+  for (const trigger of document.querySelectorAll(
+    'button[command="show-modal"]',
+  )) {
+    const dialog = element<HTMLDialogElement>(
+      trigger.getAttribute("commandfor") ?? "",
+    );
+    trigger.addEventListener("click", () => dialog.showModal());
+  }
+}
+
 // Without a close button, touch users also need light dismiss in older browsers.
 if (!("closedBy" in HTMLDialogElement.prototype)) {
   for (const dialog of document.querySelectorAll("dialog")) {
