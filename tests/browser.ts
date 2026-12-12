@@ -896,7 +896,7 @@ try {
           .evaluate((node) => (node as HTMLInputElement).selectionEnd),
         (await page.locator("#output").inputValue()).length,
       );
-      const status = page.locator("#status[role=status]");
+      const status = page.locator("#copy-status[role=status]");
       assert(
         (await status.textContent())?.includes("自動コピーできませんでした"),
       );

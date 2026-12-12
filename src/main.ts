@@ -34,6 +34,7 @@ const template = element<HTMLInputElement>("template");
 const output = element<HTMLInputElement>("output");
 const copy = element<HTMLButtonElement>("copy");
 const copyFeedback = element<HTMLSpanElement>("copy-feedback");
+const copyStatus = element<HTMLParagraphElement>("copy-status");
 const clear = element<HTMLButtonElement>("clear");
 const errorBox = element<HTMLDivElement>("error");
 const draftHint = element("draft-hint");
@@ -122,16 +123,21 @@ function announceRect(notice = ""): void {
     status.textContent = `${notice}選択範囲: X ${rect.x}、Y ${rect.y}、幅 ${rect.width}、高さ ${rect.height} px。`;
 }
 
+function clearCopyResult(): void {
+  if (!copyFeedback.hidden) {
+    copyFeedback.hidePopover?.();
+    copyFeedback.hidden = true;
+  }
+  if (copyStatus.textContent) copyStatus.textContent = "";
+}
+
 function updateOutput(): void {
   outputFrame = undefined;
   const text = formatRect(rect, template.value);
   if (output.value !== text) {
     ++copyRequest;
     output.value = text;
-    if (!copyFeedback.hidden) {
-      copyFeedback.hidePopover?.();
-      copyFeedback.hidden = true;
-    }
+    clearCopyResult();
   }
   copy.disabled = !!drag || !text;
 }
@@ -328,6 +334,7 @@ async function openFiles(files: FileList): Promise<void> {
   if (files.length === 0) return;
   ++loadRequest;
   ++copyRequest;
+  clearCopyResult();
   pendingFile = null;
   finishDrag(true);
   showError("");
@@ -749,6 +756,7 @@ for (const field of fields) {
   });
   input.addEventListener("input", () => {
     ++copyRequest;
+    clearCopyResult();
     editedFields.add(field);
     renderDraftHint();
     if (input.validity.customError && Number.isSafeInteger(input.valueAsNumber))
@@ -768,12 +776,10 @@ copyFeedback.addEventListener("animationend", () => {
       .some((animation) => animation.playState !== "finished")
   )
     return;
-  copyFeedback.hidePopover?.();
-  copyFeedback.hidden = true;
+  clearCopyResult();
 });
 copy.addEventListener("click", async () => {
-  copyFeedback.hidePopover?.();
-  copyFeedback.hidden = true;
+  clearCopyResult();
   if (!image || !rect || drag) return;
   for (const field of fields) {
     if (editedFields.has(field) && !commitCoordinate(field)) {
@@ -786,19 +792,23 @@ copy.addEventListener("click", async () => {
   const request = ++copyRequest;
   try {
     await navigator.clipboard.writeText(text);
-    if (request !== copyRequest) return;
-    status.textContent = copyFeedback.textContent;
-    copyFeedback.hidden = false;
-    copyFeedback.showPopover?.();
-    for (const animation of copyFeedback.getAnimations())
-      animation.currentTime = 0;
   } catch {
     if (request !== copyRequest) return;
     output.focus();
     output.select();
-    status.textContent =
-      "自動コピーできませんでした。出力欄をテキスト選択してコピーしてください。";
+    copyStatus.classList.remove("visually-hidden");
+    copyStatus.textContent =
+      "自動コピーできませんでした。手動でコピーしてください。";
+    copyStatus.scrollIntoView({ block: "nearest" });
+    return;
   }
+  if (request !== copyRequest) return;
+  copyStatus.classList.add("visually-hidden");
+  copyStatus.textContent = copyFeedback.textContent;
+  copyFeedback.hidden = false;
+  copyFeedback.showPopover?.();
+  for (const animation of copyFeedback.getAnimations())
+    animation.currentTime = 0;
 });
 element("dismiss-error").addEventListener("click", () => showError(""));
 element("zoom-in").addEventListener("click", () => zoom(scale * 1.1));

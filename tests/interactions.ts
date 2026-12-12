@@ -279,6 +279,44 @@ export const interactionChecks = {
       "true",
     );
   },
+  async copyResult(page) {
+    await page.setViewportSize({ width: 390, height: 640 });
+    await selectImage(page);
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async () => {
+            if (document.body.hasAttribute("data-deny"))
+              throw new Error("Denied");
+          },
+        },
+      });
+    });
+    const copy = page.locator("#copy");
+    const result = page.locator("#copy-status");
+    const status = page.locator("#status");
+    const selection = await status.textContent();
+    await copy.tap();
+    await page.locator("#template").fill("{x},{y}");
+    assert.equal(await status.textContent(), selection);
+    assert(await page.locator("#copy-feedback").isHidden());
+    assert.equal(await result.textContent(), "");
+    await page.evaluate(() => document.body.setAttribute("data-deny", ""));
+    await copy.tap();
+    await result.waitFor({ state: "visible" });
+    const box = await result.boundingBox();
+    assert(box && box.y >= 0 && box.y + box.height <= 640);
+    assert.match((await result.textContent()) ?? "", /手動/);
+    assert(
+      await page
+        .locator("#output")
+        .evaluate((e) => e === document.activeElement),
+    );
+    await page.locator("#template").fill("{width}");
+    assert.equal(await result.textContent(), "");
+    assert.equal(await status.textContent(), selection);
+  },
   async lateCopy(page) {
     await selectImage(page);
     await page.evaluate(() => {

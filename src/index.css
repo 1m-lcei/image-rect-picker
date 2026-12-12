@@ -447,6 +447,7 @@
   }
   #draft-hint,
   #output-hint,
+  #copy-status,
   #error {
     color: light-dark(#9c2424, #ffb6b6);
     font-size: 0.75rem;
