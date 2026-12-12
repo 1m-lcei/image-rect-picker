@@ -89,6 +89,7 @@ let scale = 1;
 let fit = true;
 let loadRequest = 0;
 let copyRequest = 0;
+let outputFrame: number | undefined;
 let loading = false;
 let pendingFile: File | null = null;
 let readingImage = false;
@@ -121,10 +122,29 @@ function announceRect(notice = ""): void {
     status.textContent = `${notice}選択範囲: X ${rect.x}、Y ${rect.y}、幅 ${rect.width}、高さ ${rect.height} px。`;
 }
 
+function updateOutput(): void {
+  outputFrame = undefined;
+  const text = formatRect(rect, template.value);
+  if (output.value !== text) {
+    ++copyRequest;
+    output.value = text;
+    if (!copyFeedback.hidden) {
+      copyFeedback.hidePopover?.();
+      copyFeedback.hidden = true;
+    }
+  }
+  copy.disabled = !!drag || !text;
+}
+
 function renderOutput(): void {
-  ++copyRequest;
-  output.value = formatRect(rect, template.value);
-  copy.disabled = !output.value;
+  // Coalesce template expansion during drag, but flush the final value synchronously.
+  if (drag) {
+    copy.disabled = true;
+    outputFrame ??= requestAnimationFrame(updateOutput);
+    return;
+  }
+  if (outputFrame !== undefined) cancelAnimationFrame(outputFrame);
+  updateOutput();
 }
 
 function renderDraftHint(): void {
@@ -298,6 +318,7 @@ function pointOnImage(client: Point): Point {
 async function openFiles(files: FileList): Promise<void> {
   if (files.length === 0) return;
   ++loadRequest;
+  ++copyRequest;
   pendingFile = null;
   finishDrag(true);
   showError("");
@@ -460,6 +481,7 @@ viewport.addEventListener("pointerdown", (event) => {
     moved: false,
   };
   viewport.setPointerCapture(event.pointerId);
+  ++copyRequest;
   renderRect();
 });
 
