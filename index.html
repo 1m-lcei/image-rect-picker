@@ -73,7 +73,7 @@
             <label for="y">Y<input id="y" type="number" step="1" min="0" inputmode="numeric" required /></label>
             <label for="width">幅<input id="width" type="number" step="1" min="1" inputmode="numeric" required /></label>
             <label for="height">高さ<input id="height" type="number" step="1" min="1" inputmode="numeric" required /></label>
-            <button id="deselect" type="button">選択を解除</button>
+            <button id="toggle-selection" type="button">範囲を作成</button>
           </div>
         </fieldset>
         <fieldset id="zoom-controls" disabled>
@@ -116,7 +116,7 @@
       </div>
 
       <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: 画像領域をキーボードでスクロールするためのフォーカス先 -->
-      <section id="viewport" tabindex="0" aria-label="画像表示領域" aria-describedby="interaction-hint">
+      <section id="viewport" tabindex="0" aria-label="画像表示領域" aria-describedby="selection-hint">
         <div id="empty">
           <svg aria-hidden="true"><use href="/icons.svg#image" /></svg>
           <p>ここに画像をドロップするか、上の画像選択欄から選択してください。</p>
@@ -125,11 +125,11 @@
         <div id="stage" hidden>
           <img id="image" alt="" draggable="false" />
           <div id="selection" hidden>
-            <button id="move" data-handle="move" type="button" aria-label="選択範囲を移動" aria-describedby="interaction-hint"></button>
-            <button class="handle north" data-handle="n" type="button" aria-label="上辺を調整" aria-describedby="interaction-hint"></button>
-            <button class="handle south" data-handle="s" type="button" aria-label="下辺を調整" aria-describedby="interaction-hint"></button>
-            <button class="handle west" data-handle="w" type="button" aria-label="左辺を調整" aria-describedby="interaction-hint"></button>
-            <button class="handle east" data-handle="e" type="button" aria-label="右辺を調整" aria-describedby="interaction-hint"></button>
+            <button id="move" data-handle="move" type="button" aria-label="選択範囲を移動" aria-describedby="adjustment-hint"></button>
+            <button class="handle north" data-handle="n" type="button" aria-label="上辺を調整" aria-describedby="adjustment-hint"></button>
+            <button class="handle south" data-handle="s" type="button" aria-label="下辺を調整" aria-describedby="adjustment-hint"></button>
+            <button class="handle west" data-handle="w" type="button" aria-label="左辺を調整" aria-describedby="adjustment-hint"></button>
+            <button class="handle east" data-handle="e" type="button" aria-label="右辺を調整" aria-describedby="adjustment-hint"></button>
           </div>
         </div>
       </section>
@@ -141,11 +141,12 @@
     </main>
     <dialog id="help-dialog" aria-labelledby="help-title" closedby="any">
       <h2 id="help-title" class="dialog-title">操作ガイド</h2>
-      <dl id="interaction-hint" class="guide-steps">
+      <dl class="guide-steps">
         <dt>画像を開く</dt><dd>上の画像選択欄をクリックするか、画像表示領域へ画像をドロップします。</dd>
-        <dt>範囲を選ぶ</dt><dd>画像上をドラッグして作成。未選択のときは画像表示領域にフォーカスしてEnterでも作成できます。枠内で移動、四辺のハンドルでサイズを調整できます。数値入力でも変更できます。</dd>
+        <dt>範囲を選ぶ</dt><dd id="selection-hint">画像上でドラッグするか、「範囲を作成」を押します。未選択のときは画像表示領域でEnterを押しても作成できます。</dd>
+        <dt>範囲を変更</dt><dd>枠内をドラッグして移動し、四辺のハンドルでサイズを調整します。数値入力でも変更できます。</dd>
         <dt>選択を解除</dt><dd>座標欄の「選択を解除」を押すと、画像と表示倍率を保ったまま範囲を選び直せます。</dd>
-        <dt>微調整</dt><dd>枠やハンドルにフォーカスして矢印キーで1px、Shift＋矢印キーで10px調整できます。</dd>
+        <dt>微調整</dt><dd id="adjustment-hint">枠やハンドルにフォーカスして矢印キーで1px、Shift＋矢印キーで10px調整できます。</dd>
         <dt>拡大・移動</dt><dd>ホイールで拡大・縮小。<svg class="inline-icon" aria-hidden="true"><use href="/icons.svg#pan" /></svg>ボタンを有効にしてドラッグするとパン（表示位置を移動）できます。Space＋ドラッグ / マウスの中ボタンドラッグでもパンできます。</dd>
         <dt>座標をコピー</dt><dd>出力欄の<svg class="inline-icon" aria-hidden="true"><use href="/icons.svg#copy" /></svg>ボタンを押します。出力テンプレートには {x} {y} {width} {height} {x2} {y2} を使えます。</dd>
       </dl>

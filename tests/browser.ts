@@ -628,6 +628,7 @@ try {
       assert.deepEqual(await values(page), [130, 66, 200, 120]);
 
       const deselect = page.getByRole("button", { name: "選択を解除" });
+      const create = page.getByRole("button", { name: "範囲を作成" });
       await setValues(page, [0, 0, 640, 480]);
       assert.deepEqual(await values(page), [0, 0, 640, 480]);
       await page.locator("#width").fill("1.5");
@@ -635,7 +636,8 @@ try {
       assert(await page.locator("#error").isVisible());
       const imageUrl = await page.locator("#image").getAttribute("src");
       await deselect.click();
-      assert(await deselect.isDisabled());
+      assert(await create.isEnabled());
+      assert(await page.locator("#x").isDisabled());
       assert(await page.locator("#selection").isHidden());
       assert(await page.locator("#error").isHidden());
       assert.equal(await page.locator("#width").inputValue(), "");
@@ -1410,8 +1412,10 @@ try {
       await page.locator("#viewport").press("Enter");
       await deselect.tap();
       assert(await page.locator("#selection").isHidden());
-      await page.keyboard.press("Enter");
+      await create.tap();
       assert(await page.locator("#selection").isVisible());
+      assert.deepEqual(await values(page), [160, 120, 320, 240]);
+      assert(await page.locator("#x").isEnabled());
       // Touch hover must not make a disabled pan mode look enabled.
       const pan = page.locator("#pan");
       const panBackground = await pan.evaluate(

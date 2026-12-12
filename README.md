@@ -15,7 +15,7 @@ Select a rectangular region in an image and copy its coordinates using your pref
 ## Features
 
 - Open an image or drag and drop it into the workspace.
-- Images open without a selection. Drag to select a region, or focus the image workspace and press `Enter` to start a selection with the keyboard.
+- Drag to select a region, tap **範囲を作成** (Create selection), or focus the image workspace and press `Enter`.
 - Move and resize a selection with a mouse, touch, or pen.
 - Use **選択を解除** (Clear selection) to start over at the same zoom.
 - Enter coordinates directly, or use arrow keys for 1-pixel adjustments and `Shift` + `arrow` keys for 10 pixels.

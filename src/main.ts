@@ -28,6 +28,7 @@ const stage = element<HTMLDivElement>("stage");
 const imageElement = element<HTMLImageElement>("image");
 const selection = element<HTMLDivElement>("selection");
 const coordinates = element<HTMLFieldSetElement>("coordinates");
+const toggleSelection = element<HTMLButtonElement>("toggle-selection");
 const zoomControls = element<HTMLFieldSetElement>("zoom-controls");
 const template = element<HTMLInputElement>("template");
 const output = element<HTMLInputElement>("output");
@@ -118,7 +119,10 @@ function clearCoordinateEdits(): void {
 
 function renderRect(updateHandles = true): void {
   if (updateHandles) renderHandles();
-  coordinates.disabled = !rect || !!drag;
+  coordinates.disabled = !image || !!drag;
+  const label = rect ? "選択を解除" : "範囲を作成";
+  if (toggleSelection.textContent !== label)
+    toggleSelection.textContent = label;
   zoomControls.disabled = !image || !!drag;
   clear.disabled = !image && !loading;
   selection.hidden = !rect;
@@ -128,6 +132,7 @@ function renderRect(updateHandles = true): void {
   for (const field of fields) {
     if (editedFields.has(field)) continue;
     const input = inputs[field];
+    input.disabled = !rect;
     input.value = rect ? String(rect[field]) : "";
     input.setCustomValidity("");
     input.removeAttribute("aria-invalid");
@@ -285,7 +290,7 @@ async function openFiles(files: FileList): Promise<void> {
         stage.hidden = false;
         fitImage();
         status.textContent =
-          "画像を開きました。ドラッグで範囲を選択してください。画像表示領域にフォーカス + Enterでも選択を開始できます。";
+          "画像を開きました。ドラッグするか「範囲を作成」を押してください。";
       } catch (error) {
         if (request !== loadRequest) continue;
         showError(
@@ -509,7 +514,12 @@ document.addEventListener("keyup", (event) => {
     renderPanState();
   }
 });
-element("deselect").addEventListener("click", () => {
+toggleSelection.addEventListener("click", () => {
+  if (!rect) {
+    startSelection();
+    return;
+  }
+  panMode = false;
   rect = null;
   renderRect();
   viewport.focus();
@@ -533,6 +543,13 @@ viewport.addEventListener("keydown", (event) => {
   )
     return;
   event.preventDefault();
+  startSelection();
+});
+
+function startSelection(): void {
+  if (!image || rect || drag) return;
+  panMode = false;
+  viewport.scrollIntoView({ block: "nearest" });
   rect = initialRect(image);
   renderRect();
   if ([...handles].every((button) => button.hidden)) {
@@ -546,7 +563,7 @@ viewport.addEventListener("keydown", (event) => {
   }
   element("move").focus({ preventScroll: true });
   announceRect();
-});
+}
 
 stage.addEventListener("keydown", (event) => {
   if (!rect || !image || drag || event.ctrlKey || event.metaKey || event.altKey)
