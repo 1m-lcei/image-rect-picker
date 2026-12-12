@@ -67,7 +67,8 @@
 
       <div class="controls">
         <fieldset id="coordinates" disabled>
-          <legend>選択範囲 <span class="unit">原寸 px</span></legend>
+          <legend>選択範囲 <span class="unit">原寸 px</span> <span id="draft-hint" hidden></span></legend>
+          <span id="coordinate-rule" hidden>整数を入力してください。</span>
           <div class="coordinate-inputs">
             <label for="x">X<input id="x" type="number" step="1" min="0" inputmode="numeric" required /></label>
             <label for="y">Y<input id="y" type="number" step="1" min="0" inputmode="numeric" required /></label>
@@ -95,13 +96,18 @@
 
       <section class="output-panel" aria-label="座標の出力">
         <div>
-          <label for="output">出力</label>
+          <label for="output">出力 <span id="output-hint" hidden>（確定値を表示中）</span></label>
           <div class="copy-row">
             <input id="output" type="text" readonly placeholder="範囲を選択すると座標が表示されます" spellcheck="false" />
             <button id="copy" class="primary icon-button" type="button" aria-label="コピー" title="コピー" disabled>
               <svg aria-hidden="true"><use href="/icons.svg#copy" /></svg>
             </button>
             <span id="copy-feedback" popover="manual" aria-hidden="true" hidden>コピーしました</span>
+          </div>
+          <div class="error-row">
+            <div id="error" role="alert" hidden>
+              <span id="error-text"></span><button id="dismiss-error" type="button" aria-label="エラーを閉じる">閉じる</button>
+            </div>
           </div>
         </div>
         <div>
@@ -110,10 +116,6 @@
           <p id="template-hint" class="hint tokens">{x} {y} {width} {height} {x2} {y2}</p>
         </div>
       </section>
-
-      <div id="error" role="alert" hidden>
-        <span id="error-text"></span><button id="dismiss-error" type="button" aria-label="エラーを閉じる">閉じる</button>
-      </div>
 
       <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: 画像領域をキーボードでスクロールするためのフォーカス先 -->
       <section id="viewport" tabindex="0" aria-label="画像表示領域" aria-describedby="selection-hint">

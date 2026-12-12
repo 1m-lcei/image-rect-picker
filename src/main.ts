@@ -36,6 +36,8 @@ const copy = element<HTMLButtonElement>("copy");
 const copyFeedback = element<HTMLSpanElement>("copy-feedback");
 const clear = element<HTMLButtonElement>("clear");
 const errorBox = element<HTMLDivElement>("error");
+const draftHint = element("draft-hint");
+const outputHint = element("output-hint");
 const status = element<HTMLParagraphElement>("status");
 const fields = ["x", "y", "width", "height"] as const;
 const inputs = Object.fromEntries(
@@ -114,9 +116,9 @@ function showError(
   errorBox.hidden = !message;
 }
 
-function announceRect(): void {
+function announceRect(notice = ""): void {
   if (rect)
-    status.textContent = `選択範囲: X ${rect.x}、Y ${rect.y}、幅 ${rect.width}、高さ ${rect.height} px。`;
+    status.textContent = `${notice}選択範囲: X ${rect.x}、Y ${rect.y}、幅 ${rect.width}、高さ ${rect.height} px。`;
 }
 
 function renderOutput(): void {
@@ -125,8 +127,18 @@ function renderOutput(): void {
   copy.disabled = !output.value;
 }
 
+function renderDraftHint(): void {
+  const labels = fields
+    .filter((field) => editedFields.has(field))
+    .map((field) => inputs[field].labels?.[0]?.textContent);
+  draftHint.textContent = labels.length ? `未確定（${labels.join("・")}）` : "";
+  draftHint.hidden = outputHint.hidden = !labels.length;
+}
+
 function clearCoordinateEdits(): void {
+  if (!editedFields.size) return;
   editedFields.clear();
+  renderDraftHint();
   if (errorSource === "coordinates") showError("");
 }
 
@@ -149,6 +161,7 @@ function renderRect(updateHandles = true): void {
     input.value = rect ? String(rect[field]) : "";
     input.setCustomValidity("");
     input.removeAttribute("aria-invalid");
+    input.removeAttribute("aria-describedby");
   }
   if (!rect || !image) return;
   Object.assign(selection.style, {
@@ -606,18 +619,24 @@ function commitCoordinate(field: keyof Rect): boolean {
       input.validity.badInput ? "" : input.value,
       image,
     );
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "整数を入力してください。";
+  } catch {
+    const message = element("coordinate-rule").textContent;
     input.setCustomValidity(message);
     input.setAttribute("aria-invalid", "true");
+    input.setAttribute("aria-describedby", "draft-hint coordinate-rule");
     showError(message, "coordinates");
     return false;
   }
   editedFields.delete(field);
-  if (!editedFields.size) showError("");
+  renderDraftHint();
+  if (!editedFields.size && errorSource === "coordinates") showError("");
+  const adjusted = rect[field] !== input.valueAsNumber;
   renderRect();
-  announceRect();
+  announceRect(
+    adjusted
+      ? `${input.labels?.[0]?.textContent}を入力可能な範囲に補正しました。`
+      : "",
+  );
   return true;
 }
 
@@ -638,8 +657,10 @@ for (const field of fields) {
   input.addEventListener("input", () => {
     ++copyRequest;
     editedFields.add(field);
+    renderDraftHint();
     input.setCustomValidity("");
     input.removeAttribute("aria-invalid");
+    input.removeAttribute("aria-describedby");
   });
 }
 

@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import type { Page } from "playwright";
-import { imageFile, loaded, values } from "./browser-helpers";
+import {
+  dragImage,
+  imageFile,
+  loaded,
+  setValues,
+  values,
+} from "./browser-helpers";
 
 async function selectImage(page: Page, width = 640, height = 480) {
   await page
@@ -11,6 +17,71 @@ async function selectImage(page: Page, width = 640, height = 480) {
 }
 
 export const interactionChecks = {
+  async dragAfterValidation(page) {
+    for (const width of [640, 2200]) {
+      await selectImage(page, width, 480);
+      const stage = page.locator("#stage");
+      const box = await stage.boundingBox();
+      assert(box);
+      const scale = box.width / width;
+      const y = Math.round((Math.round(box.y + 100) - box.y) / scale);
+      // Blur must occur on pointerdown, without a preceding Enter or Tab.
+      await page.locator("#x").fill("0.5");
+      await dragImage(page, [20, 100], [100, 160]);
+      assert.equal((await values(page))[1], y);
+      assert(await page.locator("#error").isHidden());
+      await page.locator("#x").fill("0.5");
+      await page.keyboard.press("Enter");
+      assert(await page.locator("#error").isVisible());
+      assert.deepEqual(await stage.boundingBox(), box);
+      await page.locator("#x").fill("10");
+      await dragImage(page, [130, 100], [210, 160]);
+      assert.equal((await values(page))[1], y);
+      assert.deepEqual(await stage.boundingBox(), box);
+    }
+  },
+  async invalidDrafts(page) {
+    await selectImage(page);
+    for (const id of ["x", "y"]) {
+      await page.locator(`#${id}`).fill("1.5");
+      await page.keyboard.press("Enter");
+    }
+    await page.locator("#dismiss-error").click();
+    await page.locator("#move").press("ArrowRight");
+    assert.equal(await page.locator("#output").inputValue(), "320x240+161+120");
+    assert(await page.locator("#output-hint").isVisible());
+    assert.match(
+      (await page.locator("#draft-hint").textContent()) ?? "",
+      /X・Y/,
+    );
+    await page.locator("#x").fill("161");
+    await page.keyboard.press("Enter");
+    assert.equal(await page.locator("#y").getAttribute("aria-invalid"), "true");
+    assert.match(
+      (await page.locator("#draft-hint").textContent()) ?? "",
+      /（Y）/,
+    );
+    await page.locator("#y").fill("9999");
+    await page.keyboard.press("Enter");
+    assert(await page.locator("#draft-hint").isHidden());
+    assert(await page.locator("#output-hint").isHidden());
+    assert.equal(await page.locator("#y").inputValue(), "240");
+    assert.match((await page.locator("#status").textContent()) ?? "", /補正/);
+  },
+  async coordinateWidth(page) {
+    await selectImage(page, 48, 13000);
+    await setValues(page, [0, 0, 48, 12345]);
+    const height = page.locator("#height");
+    for (const width of [320, 672, 920, 960, 1024, 1100]) {
+      await page.setViewportSize({ width, height: 820 });
+      await height.focus();
+      assert.equal(await height.inputValue(), "12345");
+      assert(
+        await height.evaluate((i) => i.scrollWidth <= i.clientWidth),
+        `Height field clips at ${width}px`,
+      );
+    }
+  },
   async reloadSelection(page) {
     await selectImage(page);
     await page.locator("#template").fill("{x},{y}");

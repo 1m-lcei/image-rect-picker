@@ -35,7 +35,6 @@
   .file-panel,
   dialog,
   #header-menu,
-  #error,
   #viewport,
   .handle::after {
     corner-shape: squircle;
@@ -216,7 +215,7 @@
     margin-block-end: 0.4rem;
   }
   #coordinates {
-    flex: 1 1 32rem;
+    flex: 1 1 40rem;
     max-inline-size: 44rem;
   }
   .coordinate-inputs {
@@ -441,16 +440,34 @@
     inline-size: 1rem;
     block-size: 1rem;
   }
+  /* Keep the image origin and fit scale stable when a field blurs on pointerdown. */
+  .error-row {
+    min-block-size: 1.5rem;
+    margin-block-start: 0.1rem;
+  }
+  #draft-hint,
+  #output-hint,
+  #error {
+    color: light-dark(#9c2424, #ffb6b6);
+    font-size: 0.75rem;
+  }
+  #coordinates input[aria-invalid="true"] {
+    border-color: light-dark(#bc4444, #e88686);
+    border-style: dashed;
+  }
   #error {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.6rem 1rem;
-    border: 1px solid light-dark(#bc4444, #e88686);
-    border-radius: 0.4rem;
-    color: light-dark(#9c2424, #ffb6b6);
-    font-size: 0.85rem;
+    gap: 0.5rem;
+  }
+  #dismiss-error {
+    min-block-size: 1.5rem;
+    padding: 0 0.25rem;
+    font-size: inherit;
+    line-height: 1.5;
+    text-decoration: underline;
+    border: 0;
+    background: transparent;
   }
 }
 
