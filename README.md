@@ -4,7 +4,7 @@
   <h1>Image Rect Picker</h1>
 
   <p><strong>Precise image regions. Coordinates in your format.</strong></p>
-  
+
   <p>Images are never uploaded or saved.</p>
 </div>
 
@@ -33,11 +33,11 @@ The default template is:
 
 For example, a 30 × 40 selection starting at (10, 20) produces `30x40+10+20`.
 
-| Placeholder | Value |
-| --- | --- |
-| `{x}`, `{y}` | Top-left coordinates |
-| `{width}`, `{height}` | Selection size |
-| `{x2}`, `{y2}` | Exclusive right and bottom edges: x + width, y + height |
+| Placeholder           | Value                                                   |
+| --------------------- | ------------------------------------------------------- |
+| `{x}`, `{y}`          | Top-left coordinates                                    |
+| `{width}`, `{height}` | Selection size                                          |
+| `{x2}`, `{y2}`        | Exclusive right and bottom edges: x + width, y + height |
 
 Coordinates are whole pixels measured from the image's top-left corner. You can use any combination of placeholders, such as `{x}, {y}, {width}, {height}`.
 

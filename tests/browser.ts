@@ -980,7 +980,7 @@ try {
           decodes,
         );
         assert.match(
-          await page.locator("#error-text").innerText(),
+          (await page.locator("#error-text").textContent()) ?? "",
           /50メガピクセル/,
         );
         assert.deepEqual(await values(page), [190, 120, 50, 50]);
