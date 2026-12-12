@@ -581,17 +581,33 @@
   #menu-trigger {
     anchor-name: --header-menu;
   }
+  @supports not selector(:popover-open) {
+    /* The fallback removes the attribute once its controls are ready. */
+    #header-menu[popover] {
+      display: none;
+    }
+  }
   #header-menu {
     position: fixed;
     position-anchor: --header-menu;
     /* Without anchor positioning, the menu remains usable at the top right. */
     inset: 1rem 1rem auto auto;
-    top: calc(anchor(bottom) + 0.5rem);
-    right: anchor(right);
+    z-index: 2;
     margin: 0;
     inline-size: 14rem;
     max-inline-size: calc(100% - 2rem);
-    max-block-size: calc(100dvh - 2rem);
+    max-block-size: calc(100% - 2rem);
+    @supports (position-area: bottom span-left) {
+      position-area: bottom span-left;
+      inset: 0.5rem 0 auto auto;
+      max-block-size: calc(100% - 1.5rem);
+      @media (height < 14rem) {
+        position-area: left span-all;
+        inset: 1rem 0.5rem auto auto;
+        max-block-size: calc(100% - 2rem);
+      }
+    }
+    overscroll-behavior: contain;
     overflow: auto;
     padding: 0.5rem;
     border: 1px solid var(--border);
@@ -671,7 +687,13 @@
     color: inherit;
     box-shadow: 0 1rem 4rem #0003;
   }
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
   dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    touch-action: pinch-zoom;
     background: #0008;
   }
   .dialog-title {

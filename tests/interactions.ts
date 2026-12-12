@@ -17,6 +17,47 @@ async function selectImage(page: Page, width = 640, height = 480) {
 }
 
 export const interactionChecks = {
+  async shortMenu(page) {
+    await page.setViewportSize({ width: 640, height: 180 });
+    await page.locator("#menu-trigger").click();
+    const menu = page.locator("#header-menu");
+    const box = await menu.boundingBox();
+    assert(box && box.y >= 0 && box.y + box.height <= 180, JSON.stringify(box));
+    const about = await page.locator("#about-trigger").boundingBox();
+    assert(about && about.y + about.height <= box.y + box.height);
+    await page.locator("#about-trigger").click();
+    assert(await page.locator("#about-dialog").isVisible());
+  },
+  async dialogScrolling(page) {
+    await page.setViewportSize({ width: 390, height: 640 });
+    await page.locator("#help-trigger").click();
+    const dialog = page.locator("#help-dialog");
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollHeight > innerHeight,
+      ),
+    );
+    const start = await page.evaluate(() => scrollY);
+    await page.mouse.move(180, 280);
+    await page.mouse.wheel(0, 220);
+    await page.waitForFunction(
+      () => (document.querySelector("dialog")?.scrollTop ?? 0) > 0,
+    );
+    await dialog.evaluate((node) => {
+      node.scrollTop = node.scrollHeight;
+    });
+    for (const x of [180, 1]) {
+      await page.mouse.move(x, 280);
+      await page.mouse.wheel(0, 220);
+      // Wheel input can scroll asynchronously after mouse.wheel resolves.
+      await page.waitForTimeout(200);
+      assert.equal(
+        await page.evaluate(() => scrollY),
+        start,
+        `wheel at x=${x}`,
+      );
+    }
+  },
   async tinySelections(page) {
     await selectImage(page);
     for (const size of [1, 2, 3, 4]) {

@@ -13,6 +13,7 @@ import {
 } from "./geometry";
 import { type LoadedImage, loadImage } from "./image";
 import { formatRect } from "./output";
+import { initOverlays } from "./overlays";
 import { loadSettings, saveTemplate } from "./settings";
 import { initTheme } from "./theme";
 
@@ -52,36 +53,11 @@ const handles = selection.querySelectorAll<HTMLButtonElement>(".handle");
 const settings = loadSettings();
 initTheme(element<HTMLButtonElement>("theme-toggle"), settings.theme);
 
-const menuTrigger = element<HTMLButtonElement>("menu-trigger");
-element("about-dialog").addEventListener("close", () => menuTrigger.focus());
-
-if (!("commandForElement" in HTMLButtonElement.prototype)) {
-  for (const trigger of document.querySelectorAll(
-    'button[command="show-modal"]',
-  )) {
-    const dialog = element<HTMLDialogElement>(
-      trigger.getAttribute("commandfor") ?? "",
-    );
-    trigger.addEventListener("click", () => dialog.showModal());
-  }
-}
-
-// Without a close button, touch users also need light dismiss in older browsers.
-if (!("closedBy" in HTMLDialogElement.prototype)) {
-  for (const dialog of document.querySelectorAll("dialog")) {
-    dialog.addEventListener("click", (event) => {
-      if (event.target !== dialog) return;
-      const box = dialog.getBoundingClientRect();
-      if (
-        event.clientX < box.left ||
-        event.clientX > box.right ||
-        event.clientY < box.top ||
-        event.clientY > box.bottom
-      )
-        dialog.close();
-    });
-  }
-}
+initOverlays(
+  element<HTMLButtonElement>("menu-trigger"),
+  element("header-menu"),
+  element("about-dialog"),
+);
 
 let image: LoadedImage | null = null;
 let rect: Rect | null = null;

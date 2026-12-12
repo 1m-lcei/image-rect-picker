@@ -156,6 +156,7 @@ try {
       const legacyPage = await context.newPage();
       await legacyPage.addInitScript(() => {
         Reflect.deleteProperty(HTMLDialogElement.prototype, "closedBy");
+        Reflect.deleteProperty(HTMLElement.prototype, "showPopover");
         Reflect.deleteProperty(
           HTMLButtonElement.prototype,
           "commandForElement",
@@ -173,7 +174,10 @@ try {
         const response = await route.fetch();
         await route.fulfill({
           response,
-          body: (await response.text()).replaceAll('closedby="any"', ""),
+          body: (await response.text())
+            .replaceAll('closedby="any"', "")
+            .replace('popover="auto"', "")
+            .replace('popovertarget="header-menu"', ""),
         });
       });
       await legacyPage.goto(origin);
@@ -182,11 +186,32 @@ try {
       assert(legacyBox);
       await legacyPage.touchscreen.tap(legacyBox.x + 4, legacyBox.y + 4);
       assert(await legacyPage.locator("#help-dialog").isVisible());
+      await legacyPage.mouse.move(legacyBox.x + 4, legacyBox.y + 4);
+      await legacyPage.mouse.down();
+      await legacyPage.mouse.move(1, 1);
+      await legacyPage.mouse.up();
+      assert(await legacyPage.locator("#help-dialog").isVisible());
       await legacyPage.touchscreen.tap(1, 1);
       assert(await legacyPage.locator("#help-dialog").isHidden());
-      await legacyPage.locator("#menu-trigger").tap();
+      const legacyMenu = legacyPage.locator("#header-menu");
+      const legacyTrigger = legacyPage.locator("#menu-trigger");
+      assert(await legacyMenu.isHidden());
+      await legacyTrigger.tap();
+      assert(await legacyMenu.isVisible());
+      await legacyPage.touchscreen.tap(1, 1);
+      assert(await legacyMenu.isHidden());
+      await legacyTrigger.press("Enter");
+      await legacyPage.keyboard.press("Tab");
+      assert(await legacyMenu.locator("input:focus").count());
+      await legacyPage.keyboard.press("Escape");
+      assert(await legacyMenu.isHidden());
+      assert(
+        await legacyTrigger.evaluate((node) => node === document.activeElement),
+      );
+      await legacyTrigger.tap();
       await legacyPage.locator("#about-trigger").tap();
       assert(await legacyPage.locator("#about-dialog").isVisible());
+      assert(await legacyMenu.isHidden());
       await legacyPage.keyboard.press("Escape");
       await legacyPage.waitForFunction(
         () => document.activeElement?.id === "menu-trigger",
