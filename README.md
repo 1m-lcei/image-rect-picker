@@ -39,7 +39,7 @@ For example, a 30 × 40 selection starting at (10, 20) produces `30x40+10+20`.
 | `{width}`, `{height}` | Selection size                                          |
 | `{x2}`, `{y2}`        | Exclusive right and bottom edges: x + width, y + height |
 
-Coordinates are whole pixels measured from the image's top-left corner. You can use any combination of placeholders, such as `{x}, {y}, {width}, {height}`.
+Coordinates are whole pixels measured from the top-left corner after the browser applies EXIF orientation. Use the same orientation in your image-processing tool. You can combine placeholders, such as `{x}, {y}, {width}, {height}`.
 
 ## Supported images
 
