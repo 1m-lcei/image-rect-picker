@@ -119,6 +119,43 @@ export const interactionChecks = {
       assert.deepEqual(await stage.boundingBox(), box);
     }
   },
+  async composingCoordinates(page) {
+    await selectImage(page);
+    const x = page.locator("#x");
+    const output = page.locator("#output");
+    for (const value of ["123", ""]) {
+      await x.fill(value);
+      for (const options of [{ isComposing: true }, { keyCode: 229 }]) {
+        await x.dispatchEvent("keydown", { key: "Enter", ...options });
+        assert.equal(await output.inputValue(), "320x240+160+120");
+        assert(await page.locator("#draft-hint").isVisible());
+        assert(await page.locator("#error").isHidden());
+      }
+    }
+    await x.fill("123");
+    await x.press("Enter");
+    assert.equal(await output.inputValue(), "320x240+123+120");
+  },
+  async correctInvalidCoordinates(page) {
+    await selectImage(page);
+    const x = page.locator("#x");
+    const y = page.locator("#y");
+    const error = page.locator("#error");
+    await y.fill("1.5");
+    await x.fill("0.5");
+    await page.locator("#copy").click();
+    assert(await x.evaluate((e) => e === document.activeElement));
+    await x.fill("12");
+    assert(await error.isVisible(), "Y is still invalid");
+    await y.fill("2.5");
+    assert.equal(await y.getAttribute("aria-invalid"), "true");
+    await y.fill("34");
+    assert(await error.isHidden());
+    assert(await page.locator("#draft-hint").isVisible());
+    assert.equal(await page.locator("#output").inputValue(), "320x240+12+120");
+    await y.press("Enter");
+    assert.equal(await page.locator("#output").inputValue(), "320x240+12+34");
+  },
   async invalidDrafts(page) {
     await selectImage(page);
     for (const id of ["x", "y"]) {

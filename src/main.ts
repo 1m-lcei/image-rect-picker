@@ -162,6 +162,17 @@ function clearCoordinateEdits(): void {
   if (errorSource === "coordinates") showError("");
 }
 
+function clearFieldError(input: HTMLInputElement): void {
+  input.setCustomValidity("");
+  input.removeAttribute("aria-invalid");
+  input.removeAttribute("aria-describedby");
+  if (
+    errorSource === "coordinates" &&
+    !fields.some((field) => inputs[field].validity.customError)
+  )
+    showError("");
+}
+
 function renderRect(updateHandles = true): void {
   if (updateHandles) renderHandles();
   coordinates.disabled = !image || !!drag;
@@ -179,9 +190,7 @@ function renderRect(updateHandles = true): void {
     const input = inputs[field];
     input.disabled = !rect;
     input.value = rect ? String(rect[field]) : "";
-    input.setCustomValidity("");
-    input.removeAttribute("aria-invalid");
-    input.removeAttribute("aria-describedby");
+    if (input.validity.customError) clearFieldError(input);
   }
   if (!rect || !image) return;
   Object.assign(selection.style, {
@@ -700,7 +709,6 @@ function commitCoordinate(field: keyof Rect): boolean {
   }
   editedFields.delete(field);
   renderDraftHint();
-  if (!editedFields.size && errorSource === "coordinates") showError("");
   const adjusted = rect[field] !== input.valueAsNumber;
   renderRect();
   announceRect(
@@ -721,6 +729,8 @@ for (const field of fields) {
   });
   input.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
+      // Some IMEs end composition just before the confirming keydown.
+      if (event.isComposing || event.keyCode === 229) return;
       event.preventDefault();
       commitCoordinate(field);
     }
@@ -729,9 +739,8 @@ for (const field of fields) {
     ++copyRequest;
     editedFields.add(field);
     renderDraftHint();
-    input.setCustomValidity("");
-    input.removeAttribute("aria-invalid");
-    input.removeAttribute("aria-describedby");
+    if (input.validity.customError && Number.isSafeInteger(input.valueAsNumber))
+      clearFieldError(input);
   });
 }
 
@@ -754,8 +763,11 @@ copy.addEventListener("click", async () => {
   copyFeedback.hidePopover?.();
   copyFeedback.hidden = true;
   if (!image || !rect || drag) return;
-  for (const field of editedFields) {
-    if (!commitCoordinate(field)) return;
+  for (const field of fields) {
+    if (editedFields.has(field) && !commitCoordinate(field)) {
+      inputs[field].focus();
+      return;
+    }
   }
   const text = formatRect(rect, template.value);
   if (!text) return;
