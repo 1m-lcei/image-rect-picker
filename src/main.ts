@@ -137,7 +137,8 @@ function updateOutput(): void {
   if (output.value !== text) {
     ++copyRequest;
     output.value = text;
-    clearCopyResult();
+    // Removing a wrapped failure notice mid-drag would change the image origin.
+    if (!drag) clearCopyResult();
   }
   copy.disabled = !!drag || !text;
 }
@@ -538,6 +539,7 @@ function finishDrag(cancel: boolean): void {
   drag = null;
   if (cancel) rect = previous.rect;
   else if (previous.handle === "draw" && previous.moved) clearCoordinateEdits();
+  if (rect !== previous.rect) clearCopyResult();
   if (cancel && previous.handle === "pan")
     viewport.scrollTo(previous.scroll.x, previous.scroll.y);
   if (viewport.hasPointerCapture(previous.pointerId))

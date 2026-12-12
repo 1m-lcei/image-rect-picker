@@ -316,6 +316,26 @@ export const interactionChecks = {
     await page.locator("#template").fill("{width}");
     assert.equal(await result.textContent(), "");
     assert.equal(await status.textContent(), selection);
+
+    // A wrapped error must not pull the image up in the middle of a drag.
+    await page.setViewportSize({ width: 320, height: 820 });
+    await copy.tap();
+    await result.waitFor({ state: "visible" });
+    await page.evaluate(() => window.scrollTo(0, 280));
+    const stage = page.locator("#stage");
+    const before = await stage.boundingBox();
+    assert(before);
+    await page.mouse.move(before.x + 15, before.y + 50);
+    await page.mouse.down();
+    await page.mouse.move(before.x + 45, before.y + 75);
+    await page.waitForFunction(
+      () =>
+        (document.querySelector<HTMLInputElement>("#output")?.value ?? "") !==
+        "320",
+    );
+    assert.deepEqual(await stage.boundingBox(), before);
+    await page.mouse.up();
+    assert.equal(await result.textContent(), "");
   },
   async lateCopy(page) {
     await selectImage(page);
