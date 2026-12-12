@@ -760,20 +760,29 @@
     background: transparent;
     cursor: move;
   }
+  /* Keep a 6px hit area centered even for subpixel selections. */
+  #move::before {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    translate: -50% -50%;
+    inline-size: max(6px, 100%);
+    block-size: max(6px, 100%);
+  }
   .handle {
     position: absolute;
     border: 0;
     background: transparent;
   }
-  /* Keep the center of small selections available for moving the rectangle. */
+  /* Stop each handle 3px short of the center, moving it outside tiny boxes. */
   .north,
   .south {
     inline-size: min(28px, max(10px, 50%));
-    block-size: calc(14px + min(14px, 25%));
+    block-size: min(28px, 14px + 25%, 11px + 50%);
   }
   .west,
   .east {
-    inline-size: calc(14px + min(14px, 25%));
+    inline-size: min(28px, 14px + 25%, 11px + 50%);
     block-size: min(28px, max(10px, 50%));
   }
   .handle::after {

@@ -17,6 +17,85 @@ async function selectImage(page: Page, width = 640, height = 480) {
 }
 
 export const interactionChecks = {
+  async tinySelections(page) {
+    await selectImage(page);
+    for (const size of [1, 2, 3, 4]) {
+      await setValues(page, [100, 100, size, size]);
+      const middle = 100 + size / 2;
+      await dragImage(page, [middle, middle], [middle + 10, middle + 10]);
+      assert.deepEqual(await values(page), [110, 110, size, size]);
+    }
+    await selectImage(page, 3200, 2400);
+    await setValues(page, [100, 100, 8, 8]);
+    const stage = await page.locator("#stage").boundingBox();
+    assert(stage);
+    const scale = stage.width / 3200;
+    const middle = 104 * scale;
+    await dragImage(page, [middle, middle], [middle + 10, middle + 10]);
+    const expected = 100 + Math.round(10 / scale);
+    assert.deepEqual(await values(page), [expected, expected, 8, 8]);
+  },
+  async keyboardEdges(page) {
+    await selectImage(page, 3200, 2400);
+    await page.locator("#actual-size").click();
+    await setValues(page, [1000, 800, 600, 400]);
+    const viewport = page.locator("#viewport");
+    for (const [handle, key] of [
+      ["e", "Right"],
+      ["w", "Left"],
+      ["n", "Up"],
+      ["s", "Down"],
+    ] as const) {
+      await viewport.evaluate((v, side) => {
+        const x =
+          side === "e" ? 1625 - v.clientWidth : side === "w" ? 1015 : 800;
+        const y =
+          side === "s" ? 1225 - v.clientHeight : side === "n" ? 815 : 740;
+        v.scrollTo(x, y);
+      }, handle);
+      const edge = page.locator(`[data-handle="${handle}"]`);
+      await edge.waitFor({ state: "visible" });
+      await edge.evaluate((node) =>
+        (node as HTMLElement).focus({ preventScroll: true }),
+      );
+      for (let i = 0; i < 2; i++) {
+        await page.keyboard.press(`Shift+Arrow${key}`);
+        assert(
+          await edge.evaluate(
+            (e) => !e.hasAttribute("hidden") && document.activeElement === e,
+          ),
+          handle,
+        );
+      }
+    }
+    assert.deepEqual(await values(page), [980, 780, 640, 440]);
+  },
+  async toolbarZoom(page) {
+    await page.setViewportSize({ width: 1440, height: 850 });
+    await selectImage(page, 3200, 2400);
+    await setValues(page, [1500, 1100, 200, 200]);
+    for (const button of ["actual-size", "zoom-in", "zoom-out"]) {
+      await page.locator(`#${button}`).click();
+      assert(
+        await page.locator("#selection").evaluate((node) => {
+          const v = document.getElementById("viewport");
+          if (!v) return false;
+          const view = v.getBoundingClientRect();
+          const r = node.getBoundingClientRect();
+          return (
+            Math.abs(
+              r.x + r.width / 2 - view.x - v.clientLeft - v.clientWidth / 2,
+            ) < 1 &&
+            Math.abs(
+              r.y + r.height / 2 - view.y - v.clientTop - v.clientHeight / 2,
+            ) < 1
+          );
+        }),
+        button,
+      );
+      assert.deepEqual(await values(page), [1500, 1100, 200, 200]);
+    }
+  },
   async dragAfterValidation(page) {
     for (const width of [640, 2200]) {
       await selectImage(page, width, 480);

@@ -176,23 +176,25 @@ function renderRect(updateHandles = true): void {
   inputs.height.max = String(image.height - rect.y);
 }
 
-function visibleViewport(): Rect {
+function viewportBounds(): Rect {
   const frame = viewport.getBoundingClientRect();
-  const x = Math.max(0, frame.left + viewport.clientLeft);
-  const y = Math.max(0, frame.top + viewport.clientTop);
+  return {
+    x: frame.left + viewport.clientLeft,
+    y: frame.top + viewport.clientTop,
+    width: viewport.clientWidth,
+    height: viewport.clientHeight,
+  };
+}
+
+function visibleViewport(): Rect {
+  const frame = viewportBounds();
+  const x = Math.max(0, frame.x);
+  const y = Math.max(0, frame.y);
   return {
     x,
     y,
-    width:
-      Math.min(
-        innerWidth,
-        frame.left + viewport.clientLeft + viewport.clientWidth,
-      ) - x,
-    height:
-      Math.min(
-        innerHeight,
-        frame.top + viewport.clientTop + viewport.clientHeight,
-      ) - y,
+    width: Math.min(innerWidth, frame.x + frame.width) - x,
+    height: Math.min(innerHeight, frame.y + frame.height) - y,
   };
 }
 
@@ -250,18 +252,39 @@ function fitImage(): void {
   renderHandles();
 }
 
+function toolbarZoomPoint(image: LoadedImage): Point {
+  // On narrow screens the toolbar can be visible while the workspace is offscreen.
+  const view = viewportBounds();
+  const { x, y } = pointOnImage(view);
+  const right = x + view.width / scale;
+  const bottom = y + view.height / scale;
+  if (
+    rect &&
+    rect.x < right &&
+    rect.y < bottom &&
+    rect.x + rect.width > x &&
+    rect.y + rect.height > y
+  )
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+  return {
+    x: (Math.max(0, x) + Math.min(image.width, right)) / 2,
+    y: (Math.max(0, y) + Math.min(image.height, bottom)) / 2,
+  };
+}
+
+function viewportCenter(): Point {
+  const view = viewportBounds();
+  return { x: view.x + view.width / 2, y: view.y + view.height / 2 };
+}
+
 function zoom(next: number, anchor?: Point): void {
   if (!image || drag) return;
-  const box = viewport.getBoundingClientRect();
-  const client = anchor ?? {
-    x: box.left + viewport.clientLeft + viewport.clientWidth / 2,
-    y: box.top + viewport.clientTop + viewport.clientHeight / 2,
-  };
-  const before = pointOnImage(client);
+  const before = anchor ? pointOnImage(anchor) : toolbarZoomPoint(image);
   scale = clamp(next, Math.min(0.1, currentFit()), 10);
   fit = false;
   renderScale();
   const after = stage.getBoundingClientRect();
+  const client = anchor ?? viewportCenter();
   viewport.scrollLeft += after.left + before.x * scale - client.x;
   viewport.scrollTop += after.top + before.y * scale - client.y;
   renderHandles();
@@ -590,6 +613,30 @@ function startSelection(): void {
   announceRect();
 }
 
+function revealEdge(box: Rect, handle: Handle): void {
+  if (handle === "move") return;
+  const origin = stage.getBoundingClientRect();
+  const view = visibleViewport();
+  // Allow 14px for the outer hit area and 6px for the focus outline.
+  const offset = (position: number, length: number) => {
+    const margin = Math.min(20, length / 2);
+    return position - clamp(position, margin, length - margin);
+  };
+  if (handle === "w" || handle === "e") {
+    const edge = box.x + (handle === "e" ? box.width : 0);
+    viewport.scrollLeft += offset(
+      origin.left + edge * scale - view.x,
+      view.width,
+    );
+  } else {
+    const edge = box.y + (handle === "s" ? box.height : 0);
+    viewport.scrollTop += offset(
+      origin.top + edge * scale - view.y,
+      view.height,
+    );
+  }
+}
+
 stage.addEventListener("keydown", (event) => {
   if (!rect || !image || drag || event.ctrlKey || event.metaKey || event.altKey)
     return;
@@ -604,7 +651,9 @@ stage.addEventListener("keydown", (event) => {
   }[event.key];
   if (!delta) return;
   event.preventDefault();
-  rect = adjustRect(rect, button.dataset.handle as Handle, delta, image);
+  const handle = button.dataset.handle as Handle;
+  rect = adjustRect(rect, handle, delta, image);
+  revealEdge(rect, handle);
   renderRect();
   announceRect();
 });
