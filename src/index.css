@@ -15,6 +15,7 @@
     --panel: light-dark(#fff, #1b2330);
     --muted: light-dark(#586778, #a5b3c6);
     --border: light-dark(#d9dfe7, #394559);
+    --input-border: light-dark(#7d899a, #697b92);
     --accent: light-dark(#215cc5, #9bbdff);
     --focus: light-dark(#1b57c1, #a9c7ff);
     --mono:
@@ -105,6 +106,7 @@
 
 @layer layout {
   main {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: 1rem;
@@ -264,6 +266,8 @@
     main {
       padding: 1rem;
     }
+  }
+  @container (width < 40rem) {
     .output-panel {
       grid-template-columns: 1fr;
       gap: 0.75rem;
@@ -292,6 +296,29 @@
       flex-wrap: wrap;
     }
   }
+  @container (17rem <= width < 21rem) {
+    .zoom-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      justify-items: center;
+    }
+  }
+  @container (width < 17rem) {
+    #clear {
+      grid-column: -2;
+      grid-row: 1;
+    }
+    .file-summary {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+    #file-hint {
+      grid-row: 3;
+    }
+    .coordinate-inputs {
+      grid-template-columns: 1fr;
+    }
+  }
 }
 
 @layer controls {
@@ -308,7 +335,10 @@
   #output,
   #template {
     font-family: var(--mono);
-    font-size: 0.9rem;
+    font-size: 1rem;
+    &:where(:enabled) {
+      border-color: var(--input-border);
+    }
   }
   #output {
     padding-inline-end: 2.5rem;
@@ -350,6 +380,9 @@
   .zoom-buttons > button,
   #zoom-value {
     block-size: 2.5rem;
+    @media (any-pointer: coarse) {
+      min-block-size: 44px;
+    }
     line-height: 1.5;
   }
   .zoom-buttons {
@@ -362,10 +395,21 @@
     text-align: center;
     font: 0.85rem / 1.5 var(--mono);
   }
-  [aria-pressed="true"] {
+  #pan[aria-pressed="true"] {
+    position: relative;
     border-color: var(--accent);
     background: var(--accent);
     color: var(--panel);
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0.1rem 0.25rem auto auto;
+      inline-size: 0.2rem;
+      block-size: 0.4rem;
+      border: solid currentColor;
+      border-width: 0 2px 2px 0;
+      rotate: 45deg;
+    }
   }
   .icon-button {
     display: inline-flex;
@@ -441,6 +485,22 @@
   #copy svg {
     inline-size: 1rem;
     block-size: 1rem;
+  }
+  @media (any-pointer: coarse) {
+    .copy-row {
+      gap: 0.5rem;
+    }
+    #output {
+      padding-inline-end: 0.7rem;
+    }
+    #copy {
+      position: static;
+      min-block-size: 44px;
+    }
+    #copy,
+    .zoom-buttons .icon-button {
+      min-inline-size: 44px;
+    }
   }
   /* Keep the image origin and fit scale stable when a field blurs on pointerdown. */
   .error-row {

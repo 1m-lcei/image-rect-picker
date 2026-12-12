@@ -226,6 +226,44 @@ export const interactionChecks = {
     assert.equal(await page.locator("#y").inputValue(), "240");
     assert.match((await page.locator("#status").textContent()) ?? "", /補正/);
   },
+  async touchControls(page) {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await selectImage(page);
+    const pan = page.locator("#pan");
+    const copy = page.locator("#copy");
+    if (
+      await page.evaluate(() => matchMedia("(any-pointer: coarse)").matches)
+    ) {
+      for (const control of [copy, pan]) {
+        const box = await control.boundingBox();
+        assert(box && box.width >= 44 && box.height >= 44);
+      }
+      const output = await page.locator("#output").boundingBox();
+      const button = await copy.boundingBox();
+      assert(button && output && output.x + output.width <= button.x);
+    }
+    await page.emulateMedia({ forcedColors: "active" });
+    await pan.tap();
+    assert(
+      await pan.evaluate((e) => {
+        const mark = getComputedStyle(e, "::after");
+        return mark.content !== "none" && mark.borderBottomStyle === "solid";
+      }),
+    );
+    await pan.tap();
+    assert.equal(
+      await pan.evaluate((e) => getComputedStyle(e, "::after").content),
+      "none",
+    );
+    await page.addStyleTag({ content: ":root { font-size: 200% }" });
+    const summary = await page.locator(".file-summary").boundingBox();
+    assert(summary && summary.width >= 160);
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+  },
   async coordinateWidth(page) {
     await selectImage(page, 48, 13000);
     await setValues(page, [0, 0, 48, 12345]);
