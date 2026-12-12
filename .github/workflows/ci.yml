@@ -31,11 +31,14 @@ jobs:
       - name: Browser checks
         if: runner.os == 'Linux'
         run: bun run test:browser
+      - name: Edge checks
+        if: runner.os == 'Windows'
+        run: bun run test:browser --edge
       - name: Screenshots on failure
-        if: failure() && runner.os == 'Linux'
+        if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: browser-failures
+          name: browser-failures-${{ runner.os }}
           path: test-results/
           retention-days: 7
       - name: Static site
