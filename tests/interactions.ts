@@ -355,6 +355,33 @@ export const interactionChecks = {
       if (success) await selectImage(page);
     }
   },
+  async themeBeforeModule(page) {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.route("**/*.js", (route) =>
+      route.fulfill({ contentType: "text/javascript", body: "" }),
+    );
+    await page.evaluate(() => {
+      localStorage.setItem(
+        "image-rect-picker.settings",
+        JSON.stringify({ version: 1, theme: "dark" }),
+      );
+    });
+    for (const theme of [null, "system", "light", "dark"]) {
+      if (theme) {
+        await page.evaluate((theme) => {
+          localStorage.setItem("image-rect-picker.theme.v1", theme);
+        }, theme);
+      }
+      await page.reload();
+      assert(await page.locator("#theme-toggle").isHidden());
+      assert.equal(
+        await page
+          .locator("html")
+          .evaluate((e) => getComputedStyle(e).colorScheme),
+        theme === "system" ? "light dark" : (theme ?? "dark"),
+      );
+    }
+  },
   async orientedJpeg(page) {
     const jpeg = await imageFile(page, 120, 80, "image/jpeg");
     // EXIF APP1 with a little-endian orientation tag of 6 (90 degrees clockwise).

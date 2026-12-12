@@ -14,6 +14,10 @@ export function initTheme(
       saveTheme(choice.value as Settings["theme"]);
     });
   }
+  // Release the pre-paint override now that CSS can follow the checked radio.
+  document
+    .querySelector('meta[name="color-scheme"]')
+    ?.setAttribute("content", "light dark");
   toggle.addEventListener("click", () => {
     const preference = [...choices].find((choice) => choice.checked)?.value;
     const dark =

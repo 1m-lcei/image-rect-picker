@@ -4,6 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
+    <script>
+      // Mirror loadSettings until the theme controls take over.
+      try {
+        let theme = localStorage.getItem("image-rect-picker.theme.v1");
+        if (theme !== "system" && theme !== "light" && theme !== "dark") {
+          const saved = JSON.parse(localStorage.getItem("image-rect-picker.settings"));
+          if (saved?.version === 1) theme = saved.theme;
+        }
+        if (theme === "light" || theme === "dark") {
+          document.querySelector('meta[name="color-scheme"]').content = theme;
+        }
+      } catch {
+        // Follow the system if storage is blocked or malformed.
+      }
+    </script>
     <meta name="description" content="画像上で矩形範囲を設定し、テンプレートで座標をコピーできるWebアプリ。画像はアップロードされず、ローカルで処理されます。" />
     <link rel="canonical" href="https://1m-lcei.github.io/image-rect-picker/" />
     <meta property="og:type" content="website" />

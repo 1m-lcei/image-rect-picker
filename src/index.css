@@ -21,9 +21,11 @@
       ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
     accent-color: var(--accent);
   }
+  :root:has(> head > meta[name="color-scheme"][content="light"]),
   :root:has(input[name="theme"][value="light"]:checked) {
     color-scheme: light;
   }
+  :root:has(> head > meta[name="color-scheme"][content="dark"]),
   :root:has(input[name="theme"][value="dark"]:checked) {
     color-scheme: dark;
   }
