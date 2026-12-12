@@ -86,6 +86,7 @@ const editedFields = new Set<keyof Rect>();
 let scale = 1;
 let fit = true;
 let loadRequest = 0;
+let copyRequest = 0;
 let loading = false;
 let pendingFile: File | null = null;
 let readingImage = false;
@@ -119,6 +120,7 @@ function announceRect(): void {
 }
 
 function renderOutput(): void {
+  ++copyRequest;
   output.value = formatRect(rect, template.value);
   copy.disabled = !output.value;
 }
@@ -499,24 +501,23 @@ document.addEventListener("keydown", (event) => {
   if (
     event.code === "Space" &&
     image &&
+    !event.isComposing &&
+    !event.shiftKey &&
     !event.ctrlKey &&
     !event.metaKey &&
     !event.altKey
   ) {
     const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest("input, textarea, select, [contenteditable]")) return;
+    // A focused toolbar button still activates on Space release unless a
+    // pointer press moves focus into the viewport to start panning.
+    spacePressed = true;
+    renderPanState();
     if (
-      target?.closest("input, textarea, select, [contenteditable]") ||
-      (target?.closest("button") && !viewport.contains(target))
+      viewport.contains(target) ||
+      (viewport.matches(":hover") && !target?.closest("button"))
     )
-      return;
-    if (
-      viewport.matches(":hover") ||
-      viewport.contains(document.activeElement)
-    ) {
       event.preventDefault();
-      spacePressed = true;
-      renderPanState();
-    }
   }
 });
 document.addEventListener("keyup", (event) => {
@@ -635,6 +636,7 @@ for (const field of fields) {
     }
   });
   input.addEventListener("input", () => {
+    ++copyRequest;
     editedFields.add(field);
     input.setCustomValidity("");
     input.removeAttribute("aria-invalid");
@@ -659,19 +661,23 @@ copyFeedback.addEventListener("animationend", () => {
 copy.addEventListener("click", async () => {
   copyFeedback.hidePopover?.();
   copyFeedback.hidden = true;
+  if (!image || !rect || drag) return;
   for (const field of editedFields) {
     if (!commitCoordinate(field)) return;
   }
-  const text = output.value;
+  const text = formatRect(rect, template.value);
   if (!text) return;
+  const request = ++copyRequest;
   try {
     await navigator.clipboard.writeText(text);
+    if (request !== copyRequest) return;
     status.textContent = copyFeedback.textContent;
     copyFeedback.hidden = false;
     copyFeedback.showPopover?.();
     for (const animation of copyFeedback.getAnimations())
       animation.currentTime = 0;
   } catch {
+    if (request !== copyRequest) return;
     output.focus();
     output.select();
     status.textContent =
@@ -705,7 +711,12 @@ viewport.addEventListener("scroll", renderHandles, { passive: true });
 window.addEventListener("scroll", renderHandles, { passive: true });
 window.addEventListener("resize", renderHandles);
 
+window.addEventListener("pageshow", (event) => {
+  // Firefox can restore form values and disabled states after initialization.
+  if (!event.persisted) renderRect();
+});
 window.addEventListener("pagehide", (event) => {
+  ++copyRequest;
   if (!event.persisted) {
     ++loadRequest;
     pendingFile = null;
