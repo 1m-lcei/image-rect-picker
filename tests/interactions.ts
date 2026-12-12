@@ -70,6 +70,48 @@ export const interactionChecks = {
     }
     assert.deepEqual(await values(page), [980, 780, 640, 440]);
   },
+  async keyboardMove(page) {
+    await selectImage(page, 3200, 2400);
+    await page.locator("#actual-size").click();
+    const viewport = page.locator("#viewport");
+    await setValues(page, [1500, 900, 40, 40]);
+    await viewport.focus();
+    await page.keyboard.press("Tab");
+    for (const key of ["Right", "Left", "Down", "Up"]) {
+      await viewport.evaluate((v, direction) => {
+        const left = direction === "Left" ? 1515 : 1565 - v.clientWidth;
+        const top = direction === "Up" ? 915 : 965 - v.clientHeight;
+        v.scrollTo(left, top);
+      }, key);
+      for (let step = 0; step < 7; step++)
+        await page.keyboard.press(`Shift+Arrow${key}`);
+      assert(
+        await viewport.evaluate((v) => {
+          const move = v.querySelector("#move:focus-visible");
+          if (!move) return false;
+          const r = move.getBoundingClientRect();
+          const x = v.getBoundingClientRect().x + v.clientLeft;
+          const y = v.getBoundingClientRect().y + v.clientTop;
+          return (
+            r.left >= x &&
+            r.right <= x + v.clientWidth &&
+            r.top >= y &&
+            r.bottom <= y + v.clientHeight
+          );
+        }),
+        key,
+      );
+    }
+    assert.deepEqual(await values(page), [1500, 900, 40, 40]);
+
+    await setValues(page, [500, 300, 2000, 1500]);
+    await page.locator("#move").focus();
+    await page.keyboard.press("Shift+ArrowRight");
+    await page.keyboard.press("Shift+ArrowDown");
+    assert(await page.locator(".east").isVisible());
+    assert(await page.locator(".south").isVisible());
+    assert.deepEqual(await values(page), [510, 310, 2000, 1500]);
+  },
   async toolbarZoom(page) {
     await page.setViewportSize({ width: 1440, height: 850 });
     await selectImage(page, 3200, 2400);

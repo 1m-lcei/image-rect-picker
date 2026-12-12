@@ -644,25 +644,37 @@ function startSelection(): void {
   announceRect();
 }
 
-function revealEdge(box: Rect, handle: Handle): void {
-  if (handle === "move") return;
+function revealKeyboardTarget(box: Rect, handle: Handle, delta: Point): void {
   const origin = stage.getBoundingClientRect();
   const view = visibleViewport();
-  // Allow 14px for the outer hit area and 6px for the focus outline.
-  const offset = (position: number, length: number) => {
-    const margin = Math.min(20, length / 2);
-    return position - clamp(position, margin, length - margin);
+  const left = origin.left + box.x * scale - view.x;
+  const top = origin.top + box.y * scale - view.y;
+  const width = box.width * scale;
+  const height = box.height * scale;
+  // Keep the whole selection in view when possible. Otherwise follow its leading edge.
+  const offset = (start: number, extent: number, span = 0, step = 0) => {
+    if (span > extent) {
+      if (!step) return 0;
+      if (step > 0) start += span;
+      span = 0;
+    }
+    const room = extent - span;
+    const margin = Math.min(20, room / 2);
+    return start - clamp(start, margin, room - margin);
   };
-  if (handle === "w" || handle === "e") {
-    const edge = box.x + (handle === "e" ? box.width : 0);
+  if (handle === "move") {
+    viewport.scrollBy(
+      offset(left, view.width, width, delta.x),
+      offset(top, view.height, height, delta.y),
+    );
+  } else if (handle === "w" || handle === "e") {
     viewport.scrollLeft += offset(
-      origin.left + edge * scale - view.x,
+      handle === "e" ? left + width : left,
       view.width,
     );
   } else {
-    const edge = box.y + (handle === "s" ? box.height : 0);
     viewport.scrollTop += offset(
-      origin.top + edge * scale - view.y,
+      handle === "s" ? top + height : top,
       view.height,
     );
   }
@@ -684,7 +696,7 @@ stage.addEventListener("keydown", (event) => {
   event.preventDefault();
   const handle = button.dataset.handle as Handle;
   rect = adjustRect(rect, handle, delta, image);
-  revealEdge(rect, handle);
+  revealKeyboardTarget(rect, handle, delta);
   renderRect();
   announceRect();
 });
